@@ -2,7 +2,17 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'ax
 
 import { toApiError } from './error-mapper';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
+const RAW_API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
+
+// Si la pagina se sirve por HTTPS pero VITE_API_URL quedo en HTTP (mala config al
+// build), el navegador bloquea la request por Mixed Content. Forzamos HTTPS para el
+// mismo host (Railway/cPanel sirven ambos protocolos en el dominio publico).
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.protocol === 'https:' &&
+  RAW_API_URL.startsWith('http://')
+    ? RAW_API_URL.replace(/^http:\/\//, 'https://')
+    : RAW_API_URL;
 
 // El token vive en memoria — nunca en localStorage. Esto evita XSS persistente
 // y limita la exposicion a la sesion actual. El refresh va por cookie HttpOnly
